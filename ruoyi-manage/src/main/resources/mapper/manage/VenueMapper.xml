@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.manage.mapper.VenueMapper">
+    
+    <resultMap type="Venue" id="VenueResult">
+        <result property="venueId"    column="venue_id"    />
+        <result property="venueCode"    column="venue_code"    />
+        <result property="venueName"    column="venue_name"    />
+        <result property="categoryId"    column="category_id"    />
+        <result property="building"    column="building"    />
+        <result property="location"    column="location"    />
+        <result property="capacity"    column="capacity"    />
+        <result property="openTime"    column="open_time"    />
+        <result property="closeTime"    column="close_time"    />
+        <result property="manager"    column="manager"    />
+        <result property="phone"    column="phone"    />
+        <result property="status"    column="status"    />
+        <result property="delFlag"    column="del_flag"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+    </resultMap>
+
+    <sql id="selectVenueVo">
+        select venue_id, venue_code, venue_name, category_id, building, location, capacity, open_time, close_time, manager, phone, status, del_flag, create_by, create_time, update_by, update_time, remark from biz_venue
+    </sql>
+
+    <select id="selectVenueList" parameterType="Venue" resultMap="VenueResult">
+        <include refid="selectVenueVo"/>
+        <where>  
+            <if test="venueCode != null  and venueCode != ''"> and venue_code = #{venueCode}</if>
+            <if test="venueName != null  and venueName != ''"> and venue_name like concat('%', #{venueName}, '%')</if>
+            <if test="categoryId != null "> and category_id = #{categoryId}</if>
+            <if test="building != null  and building != ''"> and building = #{building}</if>
+            <if test="location != null  and location != ''"> and location = #{location}</if>
+            <if test="capacity != null "> and capacity = #{capacity}</if>
+            <if test="openTime != null "> and open_time = #{openTime}</if>
+            <if test="closeTime != null "> and close_time = #{closeTime}</if>
+            <if test="manager != null  and manager != ''"> and manager = #{manager}</if>
+            <if test="phone != null  and phone != ''"> and phone = #{phone}</if>
+            <if test="status != null  and status != ''"> and status = #{status}</if>
+        </where>
+    </select>
+    
+    <select id="selectVenueByVenueId" parameterType="Long" resultMap="VenueResult">
+        <include refid="selectVenueVo"/>
+        where venue_id = #{venueId}
+    </select>
+
+    <insert id="insertVenue" parameterType="Venue" useGeneratedKeys="true" keyProperty="venueId">
+        insert into biz_venue
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="venueCode != null and venueCode != ''">venue_code,</if>
+            <if test="venueName != null and venueName != ''">venue_name,</if>
+            <if test="categoryId != null">category_id,</if>
+            <if test="building != null">building,</if>
+            <if test="location != null">location,</if>
+            <if test="capacity != null">capacity,</if>
+            <if test="openTime != null">open_time,</if>
+            <if test="closeTime != null">close_time,</if>
+            <if test="manager != null">manager,</if>
+            <if test="phone != null">phone,</if>
+            <if test="status != null">status,</if>
+            <if test="delFlag != null">del_flag,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="venueCode != null and venueCode != ''">#{venueCode},</if>
+            <if test="venueName != null and venueName != ''">#{venueName},</if>
+            <if test="categoryId != null">#{categoryId},</if>
+            <if test="building != null">#{building},</if>
+            <if test="location != null">#{location},</if>
+            <if test="capacity != null">#{capacity},</if>
+            <if test="openTime != null">#{openTime},</if>
+            <if test="closeTime != null">#{closeTime},</if>
+            <if test="manager != null">#{manager},</if>
+            <if test="phone != null">#{phone},</if>
+            <if test="status != null">#{status},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateVenue" parameterType="Venue">
+        update biz_venue
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="venueCode != null and venueCode != ''">venue_code = #{venueCode},</if>
+            <if test="venueName != null and venueName != ''">venue_name = #{venueName},</if>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="building != null">building = #{building},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="capacity != null">capacity = #{capacity},</if>
+            <if test="openTime != null">open_time = #{openTime},</if>
+            <if test="closeTime != null">close_time = #{closeTime},</if>
+            <if test="manager != null">manager = #{manager},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="delFlag != null">del_flag = #{delFlag},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where venue_id = #{venueId}
+    </update>
+
+    <delete id="deleteVenueByVenueId" parameterType="Long">
+        delete from biz_venue where venue_id = #{venueId}
+    </delete>
+
+    <delete id="deleteVenueByVenueIds" parameterType="String">
+        delete from biz_venue where venue_id in 
+        <foreach item="venueId" collection="array" open="(" separator="," close=")">
+            #{venueId}
+        </foreach>
+    </delete>
+</mapper>

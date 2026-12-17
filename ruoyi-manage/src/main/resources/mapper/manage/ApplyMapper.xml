@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.manage.mapper.ApplyMapper">
+    
+    <resultMap type="Apply" id="ApplyResult">
+        <result property="applyId"    column="apply_id"    />
+        <result property="applyNo"    column="apply_no"    />
+        <result property="venueId"    column="venue_id"    />
+        <result property="userId"    column="user_id"    />
+        <result property="deptId"    column="dept_id"    />
+        <result property="applicantName"    column="applicant_name"    />
+        <result property="contactPhone"    column="contact_phone"    />
+        <result property="activityName"    column="activity_name"    />
+        <result property="activityType"    column="activity_type"    />
+        <result property="useDate"    column="use_date"    />
+        <result property="startTime"    column="start_time"    />
+        <result property="endTime"    column="end_time"    />
+        <result property="expectNum"    column="expect_num"    />
+        <result property="reason"    column="reason"    />
+        <result property="status"    column="status"    />
+        <result property="approveBy"    column="approve_by"    />
+        <result property="approveName"    column="approve_name"    />
+        <result property="approveTime"    column="approve_time"    />
+        <result property="approveRemark"    column="approve_remark"    />
+        <result property="delFlag"    column="del_flag"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+    </resultMap>
+
+    <sql id="selectApplyVo">
+        select apply_id, apply_no, venue_id, user_id, dept_id, applicant_name, contact_phone, activity_name, activity_type, use_date, start_time, end_time, expect_num, reason, status, approve_by, approve_name, approve_time, approve_remark, del_flag, create_by, create_time, update_by, update_time, remark from biz_apply
+    </sql>
+
+    <select id="selectApplyList" parameterType="Apply" resultMap="ApplyResult">
+        <include refid="selectApplyVo"/>
+        <where>  
+            <if test="applyNo != null  and applyNo != ''"> and apply_no = #{applyNo}</if>
+            <if test="venueId != null "> and venue_id = #{venueId}</if>
+            <if test="userId != null "> and user_id = #{userId}</if>
+            <if test="deptId != null "> and dept_id = #{deptId}</if>
+            <if test="applicantName != null  and applicantName != ''"> and applicant_name like concat('%', #{applicantName}, '%')</if>
+            <if test="contactPhone != null  and contactPhone != ''"> and contact_phone = #{contactPhone}</if>
+            <if test="activityName != null  and activityName != ''"> and activity_name like concat('%', #{activityName}, '%')</if>
+            <if test="activityType != null  and activityType != ''"> and activity_type = #{activityType}</if>
+            <if test="useDate != null "> and use_date = #{useDate}</if>
+            <if test="startTime != null "> and start_time = #{startTime}</if>
+            <if test="endTime != null "> and end_time = #{endTime}</if>
+            <if test="expectNum != null "> and expect_num = #{expectNum}</if>
+            <if test="reason != null  and reason != ''"> and reason = #{reason}</if>
+            <if test="status != null  and status != ''"> and status = #{status}</if>
+            <if test="approveBy != null  and approveBy != ''"> and approve_by = #{approveBy}</if>
+            <if test="approveName != null  and approveName != ''"> and approve_name like concat('%', #{approveName}, '%')</if>
+            <if test="approveTime != null "> and approve_time = #{approveTime}</if>
+            <if test="approveRemark != null  and approveRemark != ''"> and approve_remark = #{approveRemark}</if>
+        </where>
+    </select>
+    
+    <select id="selectApplyByApplyId" parameterType="Long" resultMap="ApplyResult">
+        <include refid="selectApplyVo"/>
+        where apply_id = #{applyId}
+    </select>
+
+    <select id="countConflictApply" parameterType="Apply" resultType="int">
+        select count(1) from biz_apply
+        where venue_id = #{venueId}
+          and use_date = #{useDate}
+          and del_flag = '0'
+          and status in ('0', '1')
+          <if test="applyId != null"> and apply_id != #{applyId}</if>
+          and start_time &lt; #{endTime}
+          and end_time &gt; #{startTime}
+    </select>
+
+    <insert id="insertApply" parameterType="Apply" useGeneratedKeys="true" keyProperty="applyId">
+        insert into biz_apply
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="applyNo != null and applyNo != ''">apply_no,</if>
+            <if test="venueId != null">venue_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="deptId != null">dept_id,</if>
+            <if test="applicantName != null">applicant_name,</if>
+            <if test="contactPhone != null">contact_phone,</if>
+            <if test="activityName != null and activityName != ''">activity_name,</if>
+            <if test="activityType != null">activity_type,</if>
+            <if test="useDate != null">use_date,</if>
+            <if test="startTime != null">start_time,</if>
+            <if test="endTime != null">end_time,</if>
+            <if test="expectNum != null">expect_num,</if>
+            <if test="reason != null">reason,</if>
+            <if test="status != null">status,</if>
+            <if test="approveBy != null">approve_by,</if>
+            <if test="approveName != null">approve_name,</if>
+            <if test="approveTime != null">approve_time,</if>
+            <if test="approveRemark != null">approve_remark,</if>
+            <if test="delFlag != null">del_flag,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="applyNo != null and applyNo != ''">#{applyNo},</if>
+            <if test="venueId != null">#{venueId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="deptId != null">#{deptId},</if>
+            <if test="applicantName != null">#{applicantName},</if>
+            <if test="contactPhone != null">#{contactPhone},</if>
+            <if test="activityName != null and activityName != ''">#{activityName},</if>
+            <if test="activityType != null">#{activityType},</if>
+            <if test="useDate != null">#{useDate},</if>
+            <if test="startTime != null">#{startTime},</if>
+            <if test="endTime != null">#{endTime},</if>
+            <if test="expectNum != null">#{expectNum},</if>
+            <if test="reason != null">#{reason},</if>
+            <if test="status != null">#{status},</if>
+            <if test="approveBy != null">#{approveBy},</if>
+            <if test="approveName != null">#{approveName},</if>
+            <if test="approveTime != null">#{approveTime},</if>
+            <if test="approveRemark != null">#{approveRemark},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateApply" parameterType="Apply">
+        update biz_apply
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="applyNo != null and applyNo != ''">apply_no = #{applyNo},</if>
+            <if test="venueId != null">venue_id = #{venueId},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="deptId != null">dept_id = #{deptId},</if>
+            <if test="applicantName != null">applicant_name = #{applicantName},</if>
+            <if test="contactPhone != null">contact_phone = #{contactPhone},</if>
+            <if test="activityName != null and activityName != ''">activity_name = #{activityName},</if>
+            <if test="activityType != null">activity_type = #{activityType},</if>
+            <if test="useDate != null">use_date = #{useDate},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="expectNum != null">expect_num = #{expectNum},</if>
+            <if test="reason != null">reason = #{reason},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="approveBy != null">approve_by = #{approveBy},</if>
+            <if test="approveName != null">approve_name = #{approveName},</if>
+            <if test="approveTime != null">approve_time = #{approveTime},</if>
+            <if test="approveRemark != null">approve_remark = #{approveRemark},</if>
+            <if test="delFlag != null">del_flag = #{delFlag},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where apply_id = #{applyId}
+    </update>
+
+    <delete id="deleteApplyByApplyId" parameterType="Long">
+        delete from biz_apply where apply_id = #{applyId}
+    </delete>
+
+    <delete id="deleteApplyByApplyIds" parameterType="String">
+        delete from biz_apply where apply_id in 
+        <foreach item="applyId" collection="array" open="(" separator="," close=")">
+            #{applyId}
+        </foreach>
+    </delete>
+</mapper>

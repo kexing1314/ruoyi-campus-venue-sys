@@ -1,0 +1,69 @@
+package com.ruoyi.manage.service;
+
+import java.util.List;
+import com.ruoyi.manage.domain.Apply;
+
+/**
+ * 场地申报单Service接口
+ * 
+ * @author 王英强
+ * @date 2026-12-17
+ */
+public interface IApplyService 
+{
+    /**
+     * 查询场地申报单
+     * 
+     * @param applyId 场地申报单主键
+     * @return 场地申报单
+     */
+    public Apply selectApplyByApplyId(Long applyId);
+
+    /**
+     * 查询场地申报单列表
+     * 
+     * @param apply 场地申报单
+     * @return 场地申报单集合
+     */
+    public List<Apply> selectApplyList(Apply apply);
+
+    /**
+     * 新增场地申报单
+     * 
+     * @param apply 场地申报单
+     * @return 结果
+     */
+    public int insertApply(Apply apply);
+
+    /**
+     * 修改场地申报单
+     * 
+     * @param apply 场地申报单
+     * @return 结果
+     */
+    public int updateApply(Apply apply);
+
+    /**
+     * 批量删除场地申报单
+     * 
+     * @param applyIds 需要删除的场地申报单主键集合
+     * @return 结果
+     */
+    public int deleteApplyByApplyIds(Long[] applyIds);
+
+    /**
+     * 删除场地申报单信息
+     * 
+     * @param applyId 场地申报单主键
+     * @return 结果
+     */
+    public int deleteApplyByApplyId(Long applyId);
+
+    /**
+     * 提交场地申报（自动生成申报单号、填充申请人信息、校验时段冲突并写入审批记录）
+     * 
+     * @param apply 场地申报信息
+     * @return 结果
+     */
+    public int submitApply(Apply apply);
+}

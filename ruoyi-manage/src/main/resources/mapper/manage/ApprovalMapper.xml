@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.manage.mapper.ApprovalMapper">
+    
+    <resultMap type="Approval" id="ApprovalResult">
+        <result property="approvalId"    column="approval_id"    />
+        <result property="applyId"    column="apply_id"    />
+        <result property="nodeName"    column="node_name"    />
+        <result property="result"    column="result"    />
+        <result property="opinion"    column="opinion"    />
+        <result property="approveBy"    column="approve_by"    />
+        <result property="approveName"    column="approve_name"    />
+        <result property="approveTime"    column="approve_time"    />
+    </resultMap>
+
+    <sql id="selectApprovalVo">
+        select approval_id, apply_id, node_name, result, opinion, approve_by, approve_name, approve_time from biz_approval
+    </sql>
+
+    <select id="selectApprovalList" parameterType="Approval" resultMap="ApprovalResult">
+        <include refid="selectApprovalVo"/>
+        <where>  
+            <if test="applyId != null "> and apply_id = #{applyId}</if>
+            <if test="nodeName != null  and nodeName != ''"> and node_name like concat('%', #{nodeName}, '%')</if>
+            <if test="result != null  and result != ''"> and result = #{result}</if>
+            <if test="opinion != null  and opinion != ''"> and opinion = #{opinion}</if>
+            <if test="approveBy != null  and approveBy != ''"> and approve_by = #{approveBy}</if>
+            <if test="approveName != null  and approveName != ''"> and approve_name like concat('%', #{approveName}, '%')</if>
+            <if test="approveTime != null "> and approve_time = #{approveTime}</if>
+        </where>
+    </select>
+    
+    <select id="selectApprovalByApprovalId" parameterType="Long" resultMap="ApprovalResult">
+        <include refid="selectApprovalVo"/>
+        where approval_id = #{approvalId}
+    </select>
+
+    <insert id="insertApproval" parameterType="Approval" useGeneratedKeys="true" keyProperty="approvalId">
+        insert into biz_approval
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="applyId != null">apply_id,</if>
+            <if test="nodeName != null">node_name,</if>
+            <if test="result != null">result,</if>
+            <if test="opinion != null">opinion,</if>
+            <if test="approveBy != null">approve_by,</if>
+            <if test="approveName != null">approve_name,</if>
+            <if test="approveTime != null">approve_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="applyId != null">#{applyId},</if>
+            <if test="nodeName != null">#{nodeName},</if>
+            <if test="result != null">#{result},</if>
+            <if test="opinion != null">#{opinion},</if>
+            <if test="approveBy != null">#{approveBy},</if>
+            <if test="approveName != null">#{approveName},</if>
+            <if test="approveTime != null">#{approveTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateApproval" parameterType="Approval">
+        update biz_approval
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="applyId != null">apply_id = #{applyId},</if>
+            <if test="nodeName != null">node_name = #{nodeName},</if>
+            <if test="result != null">result = #{result},</if>
+            <if test="opinion != null">opinion = #{opinion},</if>
+            <if test="approveBy != null">approve_by = #{approveBy},</if>
+            <if test="approveName != null">approve_name = #{approveName},</if>
+            <if test="approveTime != null">approve_time = #{approveTime},</if>
+        </trim>
+        where approval_id = #{approvalId}
+    </update>
+
+    <delete id="deleteApprovalByApprovalId" parameterType="Long">
+        delete from biz_approval where approval_id = #{approvalId}
+    </delete>
+
+    <delete id="deleteApprovalByApprovalIds" parameterType="String">
+        delete from biz_approval where approval_id in 
+        <foreach item="approvalId" collection="array" open="(" separator="," close=")">
+            #{approvalId}
+        </foreach>
+    </delete>
+</mapper>
