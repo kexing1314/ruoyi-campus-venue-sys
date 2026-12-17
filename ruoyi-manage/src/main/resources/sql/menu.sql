@@ -7,8 +7,8 @@
 -- 注意：admin 不依赖 sys_role_menu 即可看到全部菜单；普通角色需在「角色管理」勾选
 -- ============================================================================
 
-delete from sys_role_menu where menu_id between 2000 and 2024;
-delete from sys_menu where menu_id between 2000 and 2024;
+delete from sys_role_menu where menu_id between 2000 and 2026;
+delete from sys_menu where menu_id between 2000 and 2026;
 
 -- ----------------------------------------------------------------------------
 -- 一级目录
@@ -23,7 +23,8 @@ insert into sys_menu (menu_id, menu_name, parent_id, order_num, path, component,
 (2001, '场地分类', 2000, 1, 'category', 'manage/category/index', '', 1, 0, 'C', '0', '0', 'manage:category:list', 'tree',  'admin', sysdate(), ''),
 (2007, '场地信息', 2000, 2, 'info',    'manage/venue/index',    '', 1, 0, 'C', '0', '0', 'manage:venue:list',    'build', 'admin', sysdate(), ''),
 (2013, '场地申报', 2000, 3, 'apply',    'manage/apply/index',    '', 1, 0, 'C', '0', '0', 'manage:apply:list',    'form',  'admin', sysdate(), ''),
-(2019, '审批记录', 2000, 4, 'approval', 'manage/approval/index', '', 1, 0, 'C', '0', '0', 'manage:approval:list', 'edit',  'admin', sysdate(), '');
+(2019, '审批记录', 2000, 4, 'approval', 'manage/approval/index', '', 1, 0, 'C', '0', '0', 'manage:approval:list', 'edit',  'admin', sysdate(), ''),
+(2025, '我的申报', 2000, 5, 'myapply',  'manage/myapply/index',  '', 1, 0, 'C', '0', '0', 'manage:apply:list',    'form',  'admin', sysdate(), '');
 
 -- ----------------------------------------------------------------------------
 -- 按钮权限（F）
@@ -51,4 +52,6 @@ insert into sys_menu (menu_id, menu_name, parent_id, order_num, path, component,
 (2021, '审批新增', 2019, 2, '', '', '', 1, 0, 'F', '0', '0', 'manage:approval:add',    '#', 'admin', sysdate(), ''),
 (2022, '审批修改', 2019, 3, '', '', '', 1, 0, 'F', '0', '0', 'manage:approval:edit',   '#', 'admin', sysdate(), ''),
 (2023, '审批删除', 2019, 4, '', '', '', 1, 0, 'F', '0', '0', 'manage:approval:remove', '#', 'admin', sysdate(), ''),
-(2024, '审批导出', 2019, 5, '', '', '', 1, 0, 'F', '0', '0', 'manage:approval:export', '#', 'admin', sysdate(), '');
+(2024, '审批导出', 2019, 5, '', '', '', 1, 0, 'F', '0', '0', 'manage:approval:export', '#', 'admin', sysdate(), ''),
+
+(2026, '查看审批记录', 2025, 1, '', '', '', 1, 0, 'F', '0', '0', 'manage:approval:list', '#', 'admin', sysdate(), '我的申报详情里查看审批时间轴');

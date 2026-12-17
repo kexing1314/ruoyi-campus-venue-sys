@@ -66,4 +66,22 @@ public interface IApplyService
      * @return 结果
      */
     public int submitApply(Apply apply);
+
+    /**
+     * 审批场地申报（单级审批：1已通过 / 2已驳回，仅待审批状态可操作）
+     * 
+     * @param applyId 申报ID
+     * @param status 审批结果（1已通过 2已驳回）
+     * @param approveRemark 审批意见
+     * @return 结果
+     */
+    public int approveApply(Long applyId, String status, String approveRemark);
+
+    /**
+     * 撤回场地申报（仅本人且仅待审批状态可操作）
+     * 
+     * @param applyId 申报ID
+     * @return 结果
+     */
+    public int withdrawApply(Long applyId);
 }

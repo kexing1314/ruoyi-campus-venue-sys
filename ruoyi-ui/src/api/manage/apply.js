@@ -44,6 +44,23 @@ export function listMyApply(query) {
   })
 }
 
+// 审批场地申报（status：1 通过 / 2 驳回）
+export function approveApply(data) {
+  return request({
+    url: '/manage/apply/approve',
+    method: 'put',
+    data: data
+  })
+}
+
+// 撤回场地申报
+export function withdrawApply(applyId) {
+  return request({
+    url: '/manage/apply/withdraw/' + applyId,
+    method: 'put'
+  })
+}
+
 // 修改场地申报单
 export function updateApply(data) {
   return request({

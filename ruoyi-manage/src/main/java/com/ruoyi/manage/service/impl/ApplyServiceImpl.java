@@ -1,5 +1,6 @@
 package com.ruoyi.manage.service.impl;
 
+import java.util.Date;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import com.ruoyi.common.utils.DateUtils;
@@ -186,6 +187,123 @@ public class ApplyServiceImpl implements IApplyService
         record.setApproveBy(user.getUserName());
         record.setApproveName(user.getNickName());
         record.setApproveTime(DateUtils.getNowDate());
+        approvalMapper.insertApproval(record);
+
+        return rows;
+    }
+
+    /**
+     * 审批场地申报（单级审批：1已通过 / 2已驳回，仅待审批状态可操作）
+     * 
+     * @param applyId 申报ID
+     * @param status 审批结果（1已通过 2已驳回）
+     * @param approveRemark 审批意见
+     * @return 结果
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int approveApply(Long applyId, String status, String approveRemark)
+    {
+        if (applyId == null || (!"1".equals(status) && !"2".equals(status)))
+        {
+            throw new ServiceException("审批参数不合法");
+        }
+        Apply apply = applyMapper.selectApplyByApplyId(applyId);
+        if (apply == null || "2".equals(apply.getDelFlag()))
+        {
+            throw new ServiceException("申报单不存在");
+        }
+        // 状态机：只有待审批的单可以审批，终态不可回退
+        if (!"0".equals(apply.getStatus()))
+        {
+            throw new ServiceException("该申报单已处理，无法重复审批");
+        }
+        // 通过前二次校验时段冲突（排除本单自己）
+        if ("1".equals(status))
+        {
+            Apply conflict = new Apply();
+            conflict.setApplyId(applyId);
+            conflict.setVenueId(apply.getVenueId());
+            conflict.setUseDate(apply.getUseDate());
+            conflict.setStartTime(apply.getStartTime());
+            conflict.setEndTime(apply.getEndTime());
+            if (applyMapper.countConflictApply(conflict) > 0)
+            {
+                throw new ServiceException("该场地在所选时段已被其他申报占用，无法通过");
+            }
+        }
+
+        LoginUser loginUser = SecurityUtils.getLoginUser();
+        SysUser user = loginUser.getUser();
+        Date now = DateUtils.getNowDate();
+
+        Apply upd = new Apply();
+        upd.setApplyId(applyId);
+        upd.setStatus(status);
+        upd.setApproveBy(user.getUserName());
+        upd.setApproveName(user.getNickName());
+        upd.setApproveTime(now);
+        upd.setApproveRemark(approveRemark);
+        upd.setUpdateBy(user.getUserName());
+        upd.setUpdateTime(now);
+        int rows = applyMapper.updateApply(upd);
+
+        // 追加审批记录：通过对应 result=0，驳回对应 result=1
+        Approval record = new Approval();
+        record.setApplyId(applyId);
+        record.setNodeName("场地管理员审批");
+        record.setResult("1".equals(status) ? "0" : "1");
+        record.setOpinion(StringUtils.isEmpty(approveRemark) ? ("1".equals(status) ? "同意" : "不同意") : approveRemark);
+        record.setApproveBy(user.getUserName());
+        record.setApproveName(user.getNickName());
+        record.setApproveTime(now);
+        approvalMapper.insertApproval(record);
+
+        return rows;
+    }
+
+    /**
+     * 撤回场地申报（仅本人且仅待审批状态可操作）
+     * 
+     * @param applyId 申报ID
+     * @return 结果
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int withdrawApply(Long applyId)
+    {
+        Apply apply = applyMapper.selectApplyByApplyId(applyId);
+        if (apply == null || "2".equals(apply.getDelFlag()))
+        {
+            throw new ServiceException("申报单不存在");
+        }
+        if (!"0".equals(apply.getStatus()))
+        {
+            throw new ServiceException("只有待审批的申报单可以撤回");
+        }
+        LoginUser loginUser = SecurityUtils.getLoginUser();
+        SysUser user = loginUser.getUser();
+        if (!loginUser.getUserId().equals(apply.getUserId()))
+        {
+            throw new ServiceException("只能撤回自己的申报单");
+        }
+
+        Date now = DateUtils.getNowDate();
+        Apply upd = new Apply();
+        upd.setApplyId(applyId);
+        upd.setStatus("3");
+        upd.setUpdateBy(user.getUserName());
+        upd.setUpdateTime(now);
+        int rows = applyMapper.updateApply(upd);
+
+        Approval record = new Approval();
+        record.setApplyId(applyId);
+        record.setNodeName("申请人撤回");
+        record.setResult("2");
+        record.setOpinion("申请人主动撤回");
+        record.setApproveBy(user.getUserName());
+        record.setApproveName(user.getNickName());
+        record.setApproveTime(now);
         approvalMapper.insertApproval(record);
 
         return rows;

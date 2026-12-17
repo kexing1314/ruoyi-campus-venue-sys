@@ -43,6 +43,11 @@ public class ApplyController extends BaseController
     public TableDataInfo list(Apply apply)
     {
         startPage();
+        // 非管理员只能看到自己的申报
+        if (!SecurityUtils.isAdmin())
+        {
+            apply.setUserId(SecurityUtils.getUserId());
+        }
         List<Apply> list = applyService.selectApplyList(apply);
         return getDataTable(list);
     }
@@ -103,6 +108,28 @@ public class ApplyController extends BaseController
         apply.setUserId(SecurityUtils.getUserId());
         List<Apply> list = applyService.selectApplyList(apply);
         return getDataTable(list);
+    }
+
+    /**
+     * 审批场地申报（通过 / 驳回）
+     */
+    @PreAuthorize("@ss.hasPermi('manage:apply:edit')")
+    @Log(title = "场地申报单", businessType = BusinessType.UPDATE)
+    @PutMapping("/approve")
+    public AjaxResult approve(@RequestBody Apply apply)
+    {
+        return toAjax(applyService.approveApply(apply.getApplyId(), apply.getStatus(), apply.getApproveRemark()));
+    }
+
+    /**
+     * 撤回场地申报
+     */
+    @PreAuthorize("@ss.hasPermi('manage:apply:remove')")
+    @Log(title = "场地申报单", businessType = BusinessType.UPDATE)
+    @PutMapping("/withdraw/{applyId}")
+    public AjaxResult withdraw(@PathVariable("applyId") Long applyId)
+    {
+        return toAjax(applyService.withdrawApply(applyId));
     }
 
     /**

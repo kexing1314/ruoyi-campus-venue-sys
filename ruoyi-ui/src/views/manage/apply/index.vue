@@ -117,6 +117,7 @@
       </el-table-column>
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
         <template #default="scope">
+          <el-button link type="primary" icon="Check" @click="handleApprove(scope.row)" v-hasPermi="['manage:apply:edit']" v-if="scope.row.status === '0'">审批</el-button>
           <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['manage:apply:edit']">修改</el-button>
           <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['manage:apply:remove']">删除</el-button>
         </template>
@@ -213,11 +214,41 @@
         </div>
       </template>
     </el-dialog>
+
+    <!-- 审批场地申报对话框 -->
+    <el-dialog :title="'审批申报单 ' + approveForm.applyNo" v-model="approveOpen" width="520px" append-to-body>
+      <el-form ref="approveRef" :model="approveForm" :rules="approveRules" label-width="100px">
+        <el-form-item label="活动名称">
+          <el-input v-model="approveForm.activityName" disabled />
+        </el-form-item>
+        <el-form-item label="申报场地">
+          <el-input v-model="approveForm.venueName" disabled />
+        </el-form-item>
+        <el-form-item label="使用时间">
+          <el-input v-model="approveForm.timeText" disabled />
+        </el-form-item>
+        <el-form-item label="审批结果" prop="status">
+          <el-radio-group v-model="approveForm.status">
+            <el-radio value="1">通过</el-radio>
+            <el-radio value="2">驳回</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="审批意见" prop="approveRemark">
+          <el-input v-model="approveForm.approveRemark" type="textarea" placeholder="请输入审批意见（驳回时必填）" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button type="primary" @click="submitApprove">确 定</el-button>
+          <el-button @click="approveOpen = false">取 消</el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup name="Apply">
-import { listApply, getApply, delApply, addApply, updateApply, submitApply } from "@/api/manage/apply"
+import { listApply, getApply, delApply, addApply, updateApply, submitApply, approveApply } from "@/api/manage/apply"
 import { listVenue } from "@/api/manage/venue"
 
 const { proxy } = getCurrentInstance()
@@ -414,6 +445,53 @@ function getVenueOptions() {
 function venueName(id) {
   const v = venueOptions.value.find(item => item.venueId === id)
   return v ? v.venueName : id
+}
+
+// ---------- 审批（通过 / 驳回） ----------
+const approveOpen = ref(false)
+const approveForm = reactive({
+  applyId: null,
+  applyNo: "",
+  activityName: "",
+  venueName: "",
+  timeText: "",
+  status: "1",
+  approveRemark: ""
+})
+const approveRules = {
+  status: [{ required: true, message: "请选择审批结果", trigger: "change" }]
+}
+
+/** 打开审批弹窗 */
+function handleApprove(row) {
+  approveForm.applyId = row.applyId
+  approveForm.applyNo = row.applyNo
+  approveForm.activityName = row.activityName
+  approveForm.venueName = venueName(row.venueId)
+  approveForm.timeText = proxy.parseTime(row.useDate, '{y}-{m}-{d}') + ' ' + row.startTime + ' - ' + row.endTime
+  approveForm.status = "1"
+  approveForm.approveRemark = ""
+  approveOpen.value = true
+}
+
+/** 提交审批 */
+function submitApprove() {
+  proxy.$refs["approveRef"].validate(valid => {
+    if (!valid) return
+    if (approveForm.status === "2" && !approveForm.approveRemark.trim()) {
+      proxy.$modal.msgWarning("驳回时请填写审批意见")
+      return
+    }
+    approveApply({
+      applyId: approveForm.applyId,
+      status: approveForm.status,
+      approveRemark: approveForm.approveRemark
+    }).then(() => {
+      proxy.$modal.msgSuccess(approveForm.status === "1" ? "已通过该申报" : "已驳回该申报")
+      approveOpen.value = false
+      getList()
+    })
+  })
 }
 
 getList()
