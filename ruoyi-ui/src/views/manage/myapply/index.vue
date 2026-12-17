@@ -83,10 +83,11 @@
           <span>{{ parseTime(scope.row.approveTime, '{y}-{m}-{d} {h}:{i}:{s}') }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="160">
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="200">
         <template #default="scope">
           <el-button link type="primary" icon="View" @click="handleDetail(scope.row)">详情</el-button>
           <el-button link type="primary" icon="RefreshLeft" @click="handleWithdraw(scope.row)" v-if="scope.row.status === '0'">撤回</el-button>
+          <el-button link type="primary" icon="RefreshRight" @click="handleReapply(scope.row)" v-if="scope.row.status === '2'">重新申请</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -135,6 +136,20 @@
                 value-format="YYYY-MM-DD"
                 placeholder="请选择使用日期">
               </el-date-picker>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24" v-if="slots.length">
+            <el-form-item label="选择时段">
+              <div class="slot-box">
+                <div
+                  v-for="(s, idx) in slots"
+                  :key="s.startTime"
+                  class="slot-item"
+                  :class="{ occupied: s.occupied, expired: s.expired, active: isSlotSelected(idx) }"
+                  @click="pickSlot(idx)"
+                >{{ s.startTime.substring(0, 5) }}</div>
+              </div>
+              <div class="slot-tip">选好场地和日期后显示当天时段：点起始格再点结束格可选连续时段；深灰=已占用，浅灰=已过期</div>
             </el-form-item>
           </el-col>
           <el-col :span="24">
@@ -219,7 +234,7 @@
 </template>
 
 <script setup name="MyApply">
-import { listMyApply, submitApply, withdrawApply } from "@/api/manage/apply"
+import { listMyApply, submitApply, withdrawApply, getVenueSlots } from "@/api/manage/apply"
 import { listVenue } from "@/api/manage/venue"
 import { listApproval } from "@/api/manage/approval"
 
@@ -322,9 +337,7 @@ function handleAdd() {
   reset()
   open.value = true
   title.value = "新增场地申报"
-}
-
-/** 表单重置 */
+}/** 表单重置 */
 function reset() {
   form.value = {
     applyId: null,
@@ -379,6 +392,125 @@ function handleDetail(row) {
   })
 }
 
+// ---------- 时段可视化选择 ----------
+const slots = ref([])
+const slotAnchor = ref(-1)
+const slotEnd = ref(-1)
+
+/** 加载当前场地+日期的可预约时段 */
+function loadSlots() {
+  slots.value = []
+  slotAnchor.value = -1
+  slotEnd.value = -1
+  if (!form.value.venueId || !form.value.useDate) return
+  getVenueSlots({ venueId: form.value.venueId, useDate: form.value.useDate }).then(res => {
+    slots.value = (res.data && res.data.slots) || []
+  })
+}
+
+/** 判断某格是否处于已选区间内 */
+function isSlotSelected(idx) {
+  return slotAnchor.value > -1 && idx >= slotAnchor.value && idx <= slotEnd.value
+}
+
+/** 点击时段格子：第一次点起始，第二次点结束（区间内必须全部空闲） */
+function pickSlot(idx) {
+  const s = slots.value[idx]
+  if (!s || s.occupied || s.expired) return
+  if (slotAnchor.value === -1 || idx < slotAnchor.value) {
+    slotAnchor.value = idx
+    slotEnd.value = idx
+  } else {
+    let ok = true
+    for (let i = slotAnchor.value; i <= idx; i++) {
+      if (slots.value[i].occupied || slots.value[i].expired) {
+        ok = false
+        break
+      }
+    }
+    if (ok) {
+      slotEnd.value = idx
+    } else {
+      slotAnchor.value = idx
+      slotEnd.value = idx
+    }
+  }
+  form.value.startTime = slots.value[slotAnchor.value].startTime
+  form.value.endTime = slots.value[slotEnd.value].endTime
+}
+
+watch(
+  () => [form.value.venueId, form.value.useDate],
+  () => {
+    if (open.value) loadSlots()
+  }
+)
+
+/** 驳回后重新申请：带出原单内容，提交时生成新单号 */
+function handleReapply(row) {
+  reset()
+  form.value.venueId = row.venueId
+  form.value.contactPhone = row.contactPhone
+  form.value.activityName = row.activityName
+  form.value.activityType = row.activityType
+  form.value.useDate = row.useDate
+  form.value.startTime = row.startTime
+  form.value.endTime = row.endTime
+  form.value.expectNum = row.expectNum
+  form.value.reason = row.reason
+  title.value = "重新申请（原单 " + row.applyNo + "）"
+  open.value = true
+  loadSlots()
+}
+
 getList()
 getVenueOptions()
 </script>
+
+<style scoped>
+.slot-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+.slot-item {
+  width: 72px;
+  padding: 4px 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+  border: 1px solid var(--el-border-color);
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--el-text-color-regular);
+}
+.slot-item:hover {
+  border-color: var(--el-color-primary);
+}
+.slot-item.occupied {
+  background: var(--el-fill-color-darker);
+  border-color: transparent;
+  color: var(--el-text-color-placeholder);
+  cursor: not-allowed;
+}
+.slot-item.expired {
+  background: var(--el-fill-color-light);
+  border-color: transparent;
+  color: var(--el-text-color-placeholder);
+  cursor: not-allowed;
+}
+.slot-item.active {
+  background: var(--el-color-primary);
+  border-color: var(--el-color-primary);
+  color: #fff;
+}
+.slot-tip {
+  width: 100%;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--el-text-color-secondary);
+}
+</style>

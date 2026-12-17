@@ -26,6 +26,15 @@ export function addApply(data) {
   })
 }
 
+// 查询场地某天的可预约时段（30 分钟切片，含 occupied/expired 标记）
+export function getVenueSlots(params) {
+  return request({
+    url: '/manage/apply/slots',
+    method: 'get',
+    params: params
+  })
+}
+
 // 提交场地申报（自动生成单号、填充申请人、校验冲突并写入审批记录）
 export function submitApply(data) {
   return request({

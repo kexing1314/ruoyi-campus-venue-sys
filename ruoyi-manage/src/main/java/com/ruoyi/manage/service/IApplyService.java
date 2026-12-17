@@ -1,6 +1,7 @@
 package com.ruoyi.manage.service;
 
 import java.util.List;
+import java.util.Map;
 import com.ruoyi.manage.domain.Apply;
 
 /**
@@ -84,4 +85,13 @@ public interface IApplyService
      * @return 结果
      */
     public int withdrawApply(Long applyId);
+
+    /**
+     * 查询场地某天的可预约时段（按 30 分钟切片，标记已占用/已过期）
+     * 
+     * @param venueId 场地ID
+     * @param useDate 使用日期（yyyy-MM-dd）
+     * @return 时段列表及场地开放时间
+     */
+    public Map<String, Object> selectVenueSlots(Long venueId, String useDate);
 }

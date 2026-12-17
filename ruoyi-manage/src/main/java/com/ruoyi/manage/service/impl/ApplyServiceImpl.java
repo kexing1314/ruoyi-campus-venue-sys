@@ -1,7 +1,16 @@
 package com.ruoyi.manage.service.impl;
 
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -29,6 +38,13 @@ import com.ruoyi.manage.service.IApplyService;
 @Service
 public class ApplyServiceImpl implements IApplyService 
 {
+    /** 可预约时段粒度（分钟） */
+    private static final int SLOT_MINUTES = 30;
+
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm:ss");
+
+    private static final DateTimeFormatter HM_FMT = DateTimeFormatter.ofPattern("HH:mm");
+
     @Autowired
     private ApplyMapper applyMapper;
 
@@ -154,10 +170,10 @@ public class ApplyServiceImpl implements IApplyService
             throw new ServiceException("预约时间需在场地开放时间 " + venue.getOpenTime() + " - " + venue.getCloseTime() + " 之内");
         }
 
-        // 2、时段冲突校验（待审批 0 与已通过 1 的申报都算占用）
+        // 2、时段冲突校验（待审批 0 与已通过 1 的申报都算占用），冲突时给出同日空闲时段建议
         if (applyMapper.countConflictApply(apply) > 0)
         {
-            throw new ServiceException("该场地在所选时段已被占用，请更换时间或场地");
+            throw new ServiceException("该场地在所选时段已被占用" + buildSuggestText(venue, apply));
         }
 
         // 3、填充申报人信息、单号、状态（不信任前端传入的这些字段）
@@ -307,5 +323,140 @@ public class ApplyServiceImpl implements IApplyService
         approvalMapper.insertApproval(record);
 
         return rows;
+    }
+
+    /**
+     * 查询场地某天的可预约时段（按 30 分钟切片，标记已占用/已过期）
+     * 
+     * @param venueId 场地ID
+     * @param useDate 使用日期（yyyy-MM-dd）
+     * @return 时段列表及场地开放时间
+     */
+    @Override
+    public Map<String, Object> selectVenueSlots(Long venueId, String useDate)
+    {
+        Venue venue = venueMapper.selectVenueByVenueId(venueId);
+        if (venue == null)
+        {
+            throw new ServiceException("场地不存在");
+        }
+        Date date = DateUtils.parseDate(useDate);
+        if (date == null)
+        {
+            throw new ServiceException("日期格式不正确");
+        }
+        LocalTime open = LocalTime.parse(venue.getOpenTime(), TIME_FMT);
+        LocalTime close = LocalTime.parse(venue.getCloseTime(), TIME_FMT);
+        List<Apply> occupied = applyMapper.selectOccupiedSlots(venueId, date);
+        LocalDate useDay = date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        LocalDateTime now = LocalDateTime.now();
+
+        List<Map<String, Object>> slots = new ArrayList<>();
+        for (LocalTime s = open; !s.plusMinutes(SLOT_MINUTES).isAfter(close); s = s.plusMinutes(SLOT_MINUTES))
+        {
+            LocalTime e = s.plusMinutes(SLOT_MINUTES);
+            boolean isOccupied = false;
+            for (Apply a : occupied)
+            {
+                LocalTime as = LocalTime.parse(a.getStartTime(), TIME_FMT);
+                LocalTime ae = LocalTime.parse(a.getEndTime(), TIME_FMT);
+                if (s.isBefore(ae) && as.isBefore(e))
+                {
+                    isOccupied = true;
+                    break;
+                }
+            }
+            Map<String, Object> item = new HashMap<>();
+            item.put("startTime", s.format(TIME_FMT));
+            item.put("endTime", e.format(TIME_FMT));
+            item.put("occupied", isOccupied);
+            item.put("expired", !isOccupied && useDay.atTime(s).isBefore(now));
+            slots.add(item);
+        }
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("venueId", venueId);
+        data.put("useDate", useDate);
+        data.put("openTime", venue.getOpenTime());
+        data.put("closeTime", venue.getCloseTime());
+        data.put("slotMinutes", SLOT_MINUTES);
+        data.put("slots", slots);
+        return data;
+    }
+
+    /**
+     * 冲突时给出同日同场地的空闲时段建议文本（取前 3 个可用窗口中的第 1 个）
+     * 
+     * @param venue 场地
+     * @param apply 发起冲突的申报
+     * @return 建议文本（无可用时段时返回空串）
+     */
+    private String buildSuggestText(Venue venue, Apply apply)
+    {
+        LocalTime start = LocalTime.parse(apply.getStartTime(), TIME_FMT);
+        LocalTime end = LocalTime.parse(apply.getEndTime(), TIME_FMT);
+        int duration = (int) Duration.between(start, end).toMinutes();
+        if (duration <= 0)
+        {
+            duration = SLOT_MINUTES;
+        }
+        List<String> free = findFreeWindows(venue, apply.getUseDate(), duration);
+        if (free.isEmpty())
+        {
+            return "，当日已无其他空闲时段，请更换日期或场地";
+        }
+        return "，建议改约 " + String.join(" / ", free);
+    }
+
+    /**
+     * 在场地开放时间内查找与已占用时段不重叠的空闲窗口（按 30 分钟对齐）
+     * 
+     * @param venue 场地
+     * @param useDate 使用日期
+     * @param durationMinutes 所需时长（分钟）
+     * @return 最多 3 个空闲窗口（HH:mm-HH:mm）
+     */
+    private List<String> findFreeWindows(Venue venue, Date useDate, int durationMinutes)
+    {
+        List<String> result = new ArrayList<>();
+        LocalTime open = LocalTime.parse(venue.getOpenTime(), TIME_FMT);
+        LocalTime close = LocalTime.parse(venue.getCloseTime(), TIME_FMT);
+        List<Apply> occupied = applyMapper.selectOccupiedSlots(venue.getVenueId(), useDate);
+        LocalDate today = LocalDate.now();
+        LocalDate useDay = useDate.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        LocalTime now = LocalTime.now();
+        int step = Math.max(SLOT_MINUTES, (durationMinutes + SLOT_MINUTES - 1) / SLOT_MINUTES * SLOT_MINUTES);
+        for (LocalTime s = open; !s.plusMinutes(durationMinutes).isAfter(close); s = s.plusMinutes(step))
+        {
+            LocalTime e = s.plusMinutes(durationMinutes);
+            if (useDay.isBefore(today))
+            {
+                break;
+            }
+            if (useDay.isEqual(today) && !s.isAfter(now))
+            {
+                continue;
+            }
+            boolean conflict = false;
+            for (Apply a : occupied)
+            {
+                LocalTime as = LocalTime.parse(a.getStartTime(), TIME_FMT);
+                LocalTime ae = LocalTime.parse(a.getEndTime(), TIME_FMT);
+                if (s.isBefore(ae) && as.isBefore(e))
+                {
+                    conflict = true;
+                    break;
+                }
+            }
+            if (!conflict)
+            {
+                result.add(s.format(HM_FMT) + "-" + e.format(HM_FMT));
+                if (result.size() >= 3)
+                {
+                    break;
+                }
+            }
+        }
+        return result;
     }
 }

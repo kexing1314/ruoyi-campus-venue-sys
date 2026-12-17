@@ -1,6 +1,8 @@
 package com.ruoyi.manage.mapper;
 
 import java.util.List;
+import java.util.Date;
+import org.apache.ibatis.annotations.Param;
 import com.ruoyi.manage.domain.Apply;
 
 /**
@@ -50,6 +52,15 @@ public interface ApplyMapper
      * @return 冲突数量
      */
     public int countConflictApply(Apply apply);
+
+    /**
+     * 查询场地在指定日期已占用（待审批 0 / 已通过 1）的申报记录
+     * 
+     * @param venueId 场地ID
+     * @param useDate 使用日期
+     * @return 申报记录集合（只含 startTime、endTime）
+     */
+    public List<Apply> selectOccupiedSlots(@Param("venueId") Long venueId, @Param("useDate") Date useDate);
 
     /**
      * 删除场地申报单

@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
@@ -108,6 +109,16 @@ public class ApplyController extends BaseController
         apply.setUserId(SecurityUtils.getUserId());
         List<Apply> list = applyService.selectApplyList(apply);
         return getDataTable(list);
+    }
+
+    /**
+     * 查询场地某天的可预约时段（30 分钟切片，标记已占用/已过期）
+     */
+    @PreAuthorize("@ss.hasPermi('manage:apply:query')")
+    @GetMapping("/slots")
+    public AjaxResult slots(@RequestParam("venueId") Long venueId, @RequestParam("useDate") String useDate)
+    {
+        return success(applyService.selectVenueSlots(venueId, useDate));
     }
 
     /**
