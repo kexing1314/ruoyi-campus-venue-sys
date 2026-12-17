@@ -26,6 +26,14 @@ export function addApply(data) {
   })
 }
 
+// 查询申报统计（首页概览）
+export function getApplyStats() {
+  return request({
+    url: '/manage/apply/stats',
+    method: 'get'
+  })
+}
+
 // 查询场地某天的可预约时段（30 分钟切片，含 occupied/expired 标记）
 export function getVenueSlots(params) {
   return request({

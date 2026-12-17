@@ -112,6 +112,16 @@ public class ApplyController extends BaseController
     }
 
     /**
+     * 查询申报统计（首页概览）
+     */
+    @PreAuthorize("@ss.hasPermi('manage:apply:list')")
+    @GetMapping("/stats")
+    public AjaxResult stats()
+    {
+        return success(applyService.selectApplyStats());
+    }
+
+    /**
      * 查询场地某天的可预约时段（30 分钟切片，标记已占用/已过期）
      */
     @PreAuthorize("@ss.hasPermi('manage:apply:query')")

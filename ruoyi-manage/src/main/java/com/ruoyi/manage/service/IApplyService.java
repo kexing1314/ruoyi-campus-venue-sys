@@ -94,4 +94,11 @@ public interface IApplyService
      * @return 时段列表及场地开放时间
      */
     public Map<String, Object> selectVenueSlots(Long venueId, String useDate);
+
+    /**
+     * 查询申报统计（首页概览：管理员统计全部，其他角色只统计本人）
+     * 
+     * @return 统计结果
+     */
+    public Map<String, Object> selectApplyStats();
 }

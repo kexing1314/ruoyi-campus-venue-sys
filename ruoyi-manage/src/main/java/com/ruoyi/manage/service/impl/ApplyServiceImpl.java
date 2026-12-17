@@ -28,6 +28,8 @@ import com.ruoyi.manage.domain.Apply;
 import com.ruoyi.manage.domain.Approval;
 import com.ruoyi.manage.domain.Venue;
 import com.ruoyi.manage.service.IApplyService;
+import com.ruoyi.system.domain.SysNotice;
+import com.ruoyi.system.mapper.SysNoticeMapper;
 
 /**
  * 场地申报单Service业务层处理
@@ -53,6 +55,9 @@ public class ApplyServiceImpl implements IApplyService
 
     @Autowired
     private ApprovalMapper approvalMapper;
+
+    @Autowired
+    private SysNoticeMapper sysNoticeMapper;
 
     /**
      * 查询场地申报单
@@ -458,5 +463,103 @@ public class ApplyServiceImpl implements IApplyService
             }
         }
         return result;
+    }
+
+    /**
+     * 查询申报统计（首页概览：管理员统计全部，其他角色只统计本人）
+     * 
+     * @return 统计结果
+     */
+    @Override
+    public Map<String, Object> selectApplyStats()
+    {
+        boolean admin = SecurityUtils.isAdmin();
+        Apply query = new Apply();
+        if (!admin)
+        {
+            query.setUserId(SecurityUtils.getUserId());
+        }
+        List<Apply> all = applyMapper.selectApplyList(query);
+        int pending = 0;
+        int passed = 0;
+        int rejected = 0;
+        int withdrawn = 0;
+        Map<Long, Integer> venueCounter = new HashMap<>();
+        for (Apply a : all)
+        {
+            if ("0".equals(a.getStatus()))
+            {
+                pending++;
+            }
+            else if ("1".equals(a.getStatus()))
+            {
+                passed++;
+                venueCounter.merge(a.getVenueId(), 1, Integer::sum);
+            }
+            else if ("2".equals(a.getStatus()))
+            {
+                rejected++;
+            }
+            else if ("3".equals(a.getStatus()))
+            {
+                withdrawn++;
+            }
+        }
+
+        // 最近 5 条申报（按申报ID倒序）
+        List<Apply> recent = new ArrayList<>(all);
+        recent.sort((a, b) -> Long.compare(b.getApplyId(), a.getApplyId()));
+        if (recent.size() > 5)
+        {
+            recent = recent.subList(0, 5);
+        }
+
+        // 场地名称映射 & 场地使用率 Top5（按已通过次数）
+        List<Venue> venues = venueMapper.selectVenueList(new Venue());
+        Map<Long, String> venueNameMap = new HashMap<>();
+        for (Venue v : venues)
+        {
+            venueNameMap.put(v.getVenueId(), v.getVenueName());
+        }
+        List<Map<String, Object>> venueTop = new ArrayList<>();
+        venueCounter.entrySet().stream()
+                .sorted((x, y) -> Integer.compare(y.getValue(), x.getValue()))
+                .limit(5)
+                .forEach(e -> {
+                    Map<String, Object> item = new HashMap<>();
+                    item.put("name", venueNameMap.getOrDefault(e.getKey(), String.valueOf(e.getKey())));
+                    item.put("count", e.getValue());
+                    venueTop.add(item);
+                });
+
+        // 最新 3 条通知公告
+        List<Map<String, Object>> notices = new ArrayList<>();
+        SysNotice noticeQuery = new SysNotice();
+        noticeQuery.setStatus("0");
+        List<SysNotice> noticeList = sysNoticeMapper.selectNoticeList(noticeQuery);
+        for (SysNotice n : noticeList)
+        {
+            if (notices.size() >= 3)
+            {
+                break;
+            }
+            Map<String, Object> item = new HashMap<>();
+            item.put("noticeTitle", n.getNoticeTitle());
+            item.put("noticeContent", n.getNoticeContent());
+            item.put("createTime", n.getCreateTime());
+            notices.add(item);
+        }
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("total", all.size());
+        data.put("pending", pending);
+        data.put("passed", passed);
+        data.put("rejected", rejected);
+        data.put("withdrawn", withdrawn);
+        data.put("venueCount", venues.size());
+        data.put("venueTop", venueTop);
+        data.put("recent", recent);
+        data.put("notices", notices);
+        return data;
     }
 }
