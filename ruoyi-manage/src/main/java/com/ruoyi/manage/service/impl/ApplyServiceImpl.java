@@ -562,4 +562,50 @@ public class ApplyServiceImpl implements IApplyService
         data.put("notices", notices);
         return data;
     }
+
+    /**
+     * 查询场地某月每日占用数量（占用日历）
+     * 
+     * @param venueId 场地ID
+     * @param month 月份（yyyy-MM）
+     * @return 场地信息与每日占用列表
+     */
+    @Override
+    public Map<String, Object> selectVenueCalendar(Long venueId, String month)
+    {
+        Venue venue = venueMapper.selectVenueByVenueId(venueId);
+        if (venue == null)
+        {
+            throw new ServiceException("场地不存在");
+        }
+        if (StringUtils.isEmpty(month) || !month.matches("\\d{4}-\\d{2}"))
+        {
+            throw new ServiceException("月份格式不正确");
+        }
+        List<Map<String, Object>> days = applyMapper.countMonthOccupied(venueId, month);
+        Map<String, Object> data = new HashMap<>();
+        data.put("venueId", venueId);
+        data.put("venueName", venue.getVenueName());
+        data.put("month", month);
+        data.put("days", days);
+        return data;
+    }
+
+    /**
+     * 查询场地某日占用明细（待审批 + 已通过）
+     * 
+     * @param venueId 场地ID
+     * @param useDate 使用日期（yyyy-MM-dd）
+     * @return 申报记录集合
+     */
+    @Override
+    public List<Apply> selectDayOccupied(Long venueId, String useDate)
+    {
+        Date date = DateUtils.parseDate(useDate);
+        if (date == null)
+        {
+            throw new ServiceException("日期格式不正确");
+        }
+        return applyMapper.selectDayOccupied(venueId, date);
+    }
 }

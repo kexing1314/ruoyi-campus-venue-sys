@@ -132,6 +132,26 @@ public class ApplyController extends BaseController
     }
 
     /**
+     * 查询场地某月每日占用数量（占用日历）
+     */
+    @PreAuthorize("@ss.hasPermi('manage:apply:list')")
+    @GetMapping("/calendar")
+    public AjaxResult calendar(@RequestParam("venueId") Long venueId, @RequestParam("month") String month)
+    {
+        return success(applyService.selectVenueCalendar(venueId, month));
+    }
+
+    /**
+     * 查询场地某日占用明细
+     */
+    @PreAuthorize("@ss.hasPermi('manage:apply:list')")
+    @GetMapping("/day")
+    public AjaxResult day(@RequestParam("venueId") Long venueId, @RequestParam("useDate") String useDate)
+    {
+        return success(applyService.selectDayOccupied(venueId, useDate));
+    }
+
+    /**
      * 审批场地申报（通过 / 驳回）
      */
     @PreAuthorize("@ss.hasPermi('manage:apply:edit')")

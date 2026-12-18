@@ -26,6 +26,24 @@ export function addApply(data) {
   })
 }
 
+// 查询场地某月每日占用数量（占用日历）
+export function getVenueCalendar(params) {
+  return request({
+    url: '/manage/apply/calendar',
+    method: 'get',
+    params: params
+  })
+}
+
+// 查询场地某日占用明细
+export function getVenueDay(params) {
+  return request({
+    url: '/manage/apply/day',
+    method: 'get',
+    params: params
+  })
+}
+
 // 查询申报统计（首页概览）
 export function getApplyStats() {
   return request({

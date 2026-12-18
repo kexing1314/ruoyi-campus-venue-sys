@@ -86,8 +86,9 @@
           <dict-tag :options="biz_venue_status" :value="scope.row.status" />
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="250">
         <template #default="scope">
+          <el-button link type="primary" icon="Calendar" @click="handleCalendar(scope.row)" v-hasPermi="['manage:venue:query']">占用日历</el-button>
           <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['manage:venue:edit']">修改</el-button>
           <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['manage:venue:remove']">删除</el-button>
         </template>
@@ -189,15 +190,49 @@
         </div>
       </template>
     </el-dialog>
+
+    <!-- 场地占用日历对话框 -->
+    <el-dialog :title="calendarTitle" v-model="calendarOpen" width="760px" append-to-body>
+      <div class="cal-tip">点击日期查看当天占用明细；数字表示当天已占用（待审批 + 已通过）的申报条数</div>
+      <el-calendar v-model="calendarDate">
+        <template #date-cell="{ data }">
+          <div class="cal-cell" :class="{ 'cal-busy': (calMap[data.day] || 0) > 0 }">
+            <div class="cal-day">{{ data.day.split('-')[2] }}</div>
+            <div class="cal-count" v-if="(calMap[data.day] || 0) > 0">{{ calMap[data.day] }} 条</div>
+          </div>
+        </template>
+      </el-calendar>
+      <div class="day-title">{{ calendarDay }} 占用明细</div>
+      <el-table v-if="dayList.length" :data="dayList" size="small" border>
+        <el-table-column label="时段" width="150" align="center">
+          <template #default="scope">
+            <span>{{ hm(scope.row.startTime) }} - {{ hm(scope.row.endTime) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="活动名称" align="center" prop="activityName" show-overflow-tooltip />
+        <el-table-column label="活动类型" width="110" align="center" prop="activityType">
+          <template #default="scope">
+            <dict-tag :options="biz_activity_type" :value="scope.row.activityType" />
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="100" align="center" prop="status">
+          <template #default="scope">
+            <dict-tag :options="biz_apply_status" :value="scope.row.status" />
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-empty v-else description="当天没有占用记录" :image-size="50" />
+    </el-dialog>
   </div>
 </template>
 
 <script setup name="Venue">
 import { listVenue, getVenue, delVenue, addVenue, updateVenue } from "@/api/manage/venue"
 import { listCategory } from "@/api/manage/category"
+import { getVenueCalendar, getVenueDay } from "@/api/manage/apply"
 
 const { proxy } = getCurrentInstance()
-const { biz_venue_status } = proxy.useDict("biz_venue_status")
+const { biz_venue_status, biz_apply_status, biz_activity_type } = proxy.useDict("biz_venue_status", "biz_apply_status", "biz_activity_type")
 const categoryOptions = ref([])
 
 const venueList = ref([])
@@ -372,6 +407,91 @@ function categoryName(id) {
   return c ? c.categoryName : id
 }
 
+// ---------- 场地占用日历 ----------
+const calendarOpen = ref(false)
+const calendarTitle = ref("场地占用日历")
+const calendarDate = ref(new Date())
+const calendarDay = ref("")
+const calendarVenueId = ref(null)
+const calMap = ref({})
+const dayList = ref([])
+
+/** 打开占用日历 */
+function handleCalendar(row) {
+  calendarVenueId.value = row.venueId
+  calendarTitle.value = "场地占用日历 - " + row.venueName
+  calendarDate.value = new Date()
+  calendarOpen.value = true
+  loadMonth(proxy.parseTime(calendarDate.value, '{y}-{m}'))
+  loadDay()
+}
+
+/** 加载某月每日占用数量 */
+function loadMonth(month) {
+  if (!calendarVenueId.value || !month) return
+  getVenueCalendar({ venueId: calendarVenueId.value, month: month }).then(res => {
+    const map = {}
+    const days = (res.data && res.data.days) || []
+    days.forEach(item => {
+      map[item.date] = Number(item.count)
+    })
+    calMap.value = map
+  })
+}
+
+/** 加载某日占用明细 */
+function loadDay() {
+  if (!calendarVenueId.value) return
+  const day = proxy.parseTime(calendarDate.value, '{y}-{m}-{d}')
+  calendarDay.value = day
+  getVenueDay({ venueId: calendarVenueId.value, useDate: day }).then(res => {
+    dayList.value = res.data || []
+  })
+}
+
+/** HH:mm:ss 截成 HH:mm 展示 */
+function hm(t) {
+  return t ? String(t).substring(0, 5) : "-"
+}
+
+watch(calendarDate, val => {
+  if (!calendarOpen.value) return
+  loadMonth(proxy.parseTime(val, '{y}-{m}'))
+  loadDay()
+})
+
 getList()
 getCategoryOptions()
 </script>
+
+<style scoped>
+.cal-tip {
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.cal-cell {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.4;
+}
+.cal-cell.cal-busy {
+  border-radius: 4px;
+  background: var(--el-color-warning-light-9);
+  color: var(--el-color-warning);
+  font-weight: 500;
+}
+.cal-count {
+  font-size: 11px;
+}
+.day-title {
+  margin: 12px 0 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--el-text-color-primary);
+}
+</style>

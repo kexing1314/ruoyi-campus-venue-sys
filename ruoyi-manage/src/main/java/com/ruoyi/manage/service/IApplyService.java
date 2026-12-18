@@ -101,4 +101,22 @@ public interface IApplyService
      * @return 统计结果
      */
     public Map<String, Object> selectApplyStats();
+
+    /**
+     * 查询场地某月每日占用数量（占用日历）
+     * 
+     * @param venueId 场地ID
+     * @param month 月份（yyyy-MM）
+     * @return 场地信息与每日占用列表
+     */
+    public Map<String, Object> selectVenueCalendar(Long venueId, String month);
+
+    /**
+     * 查询场地某日占用明细（待审批 + 已通过）
+     * 
+     * @param venueId 场地ID
+     * @param useDate 使用日期（yyyy-MM-dd）
+     * @return 申报记录集合
+     */
+    public List<Apply> selectDayOccupied(Long venueId, String useDate);
 }
