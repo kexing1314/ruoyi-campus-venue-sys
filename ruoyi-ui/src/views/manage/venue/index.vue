@@ -394,8 +394,9 @@ function handleExport() {
   }, `venue_${new Date().getTime()}.xlsx`)
 }
 
-/** 加载场地分类下拉 */
+/** 加载场地分类下拉（仅拥有分类查询权限时请求，避免申请人只读页出现无权限提示） */
 function getCategoryOptions() {
+  if (!proxy.$auth.hasPermi('manage:category:list')) return
   listCategory({ pageNum: 1, pageSize: 999 }).then(res => {
     categoryOptions.value = res.rows || []
   })
