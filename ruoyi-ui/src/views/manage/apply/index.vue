@@ -172,22 +172,22 @@
           </el-col>
           <el-col :span="24">
             <el-form-item label="开始时间" prop="startTime">
-              <el-date-picker clearable
+              <el-time-picker clearable
                 v-model="form.startTime"
-                type="time"
+                format="HH:mm:ss"
                 value-format="HH:mm:ss"
                 placeholder="请选择开始时间">
-              </el-date-picker>
+              </el-time-picker>
             </el-form-item>
           </el-col>
           <el-col :span="24">
             <el-form-item label="结束时间" prop="endTime">
-              <el-date-picker clearable
+              <el-time-picker clearable
                 v-model="form.endTime"
-                type="time"
+                format="HH:mm:ss"
                 value-format="HH:mm:ss"
                 placeholder="请选择结束时间">
-              </el-date-picker>
+              </el-time-picker>
             </el-form-item>
           </el-col>
           <el-col :span="24">

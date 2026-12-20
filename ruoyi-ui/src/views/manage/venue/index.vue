@@ -104,8 +104,8 @@
     />
 
     <!-- 添加或修改场地信息对话框 -->
-    <el-dialog :title="title" v-model="open" width="500px" append-to-body>
-      <el-form ref="venueRef" :model="form" :rules="rules" label-width="120px">
+    <el-dialog :title="title" v-model="open" width="560px" append-to-body>
+      <el-form ref="venueRef" :model="form" :rules="rules" label-width="140px">
         <el-row>
           <el-col :span="24">
             <el-form-item label="场地编号" prop="venueCode">
@@ -141,22 +141,22 @@
           </el-col>
           <el-col :span="24">
             <el-form-item label="每日开放开始时间" prop="openTime">
-              <el-date-picker clearable
+              <el-time-picker clearable
                 v-model="form.openTime"
-                type="time"
+                format="HH:mm:ss"
                 value-format="HH:mm:ss"
                 placeholder="请选择每日开放开始时间">
-              </el-date-picker>
+              </el-time-picker>
             </el-form-item>
           </el-col>
           <el-col :span="24">
             <el-form-item label="每日开放结束时间" prop="closeTime">
-              <el-date-picker clearable
+              <el-time-picker clearable
                 v-model="form.closeTime"
-                type="time"
+                format="HH:mm:ss"
                 value-format="HH:mm:ss"
                 placeholder="请选择每日开放结束时间">
-              </el-date-picker>
+              </el-time-picker>
             </el-form-item>
           </el-col>
           <el-col :span="24">
