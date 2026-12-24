@@ -11,6 +11,7 @@
 
     <artifactId>ruoyi-generator</artifactId>
 
+         
     <description>
         generator代码生成
     </description>
